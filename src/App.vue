@@ -3,12 +3,22 @@
     <h1>LivePlayer 视频播放器演示</h1>
 
     <div class="player-container">
-      <LivePlayerWrapper ref="playerRef" :video-url="videoUrl" :video-title="videoTitle" @ready="onPlayerReady"
-        @play="onPlay" @pause="onPause" @error="onError" @message="onMessage" @snapOutside="onSnapOutside"
-        @snapInside="onSnapInside" @recordingStart="onRecordingStart" @recordingStop="onRecordingStop" 
-        @recordingError="onRecordingError" :hide-snapshot-button="false" :custom-buttons="customButtons" />
-
-
+      <LivePlayerWrapper
+        ref="playerRef"
+        :video-url="videoUrl"
+        :video-title="videoTitle"
+        @ready="onPlayerReady"
+        @play="onPlay"
+        @pause="onPause"
+        @error="onError"
+        @message="onMessage"
+        @snapOutside="onSnapOutside"
+        @snapInside="onSnapInside"
+        @recordingStart="onRecordingStart"
+        @recordingStop="onRecordingStop"
+        @recordingError="onRecordingError"
+        :hide-snapshot-button="false"
+      />
     </div>
 
     <div class="controls">
@@ -20,233 +30,226 @@
         <button @click="toggleFullscreen">全屏/退出全屏</button>
         <button @click="setVolume(0.5)">设置音量 50%</button>
         <button @click="setVolume(1)">设置音量 100%</button>
-        <button @click="toggleRecordingViaPlayer" :class="{ 'recording': isRecording }">
-          {{ isRecording ? '结束录制' : '开始录制' }}
+        <button
+          @click="toggleRecordingViaPlayer"
+          :class="{ recording: isRecording }"
+        >
+          {{ isRecording ? "结束录制" : "开始录制" }}
         </button>
-
-
       </div>
 
       <!-- 截图状态显示 -->
-      <div v-if="snapshotStatus" class="snapshot-status" :class="{
-        'status-success': snapshotStatus.includes('成功'),
-        'status-error': snapshotStatus.includes('失败')
-      }">
+      <div
+        v-if="snapshotStatus"
+        class="snapshot-status"
+        :class="{
+          'status-success': snapshotStatus.includes('成功'),
+          'status-error': snapshotStatus.includes('失败'),
+        }"
+      >
         {{ snapshotStatus }}
       </div>
 
       <!-- 录制状态显示 -->
-      <div v-if="recordingStatus" class="recording-status" :class="{
-        'status-success': recordingStatus.includes('成功'),
-        'status-error': recordingStatus.includes('失败')
-      }">
+      <div
+        v-if="recordingStatus"
+        class="recording-status"
+        :class="{
+          'status-success': recordingStatus.includes('成功'),
+          'status-error': recordingStatus.includes('失败'),
+        }"
+      >
         {{ recordingStatus }}
       </div>
-
-
     </div>
 
     <div class="url-input">
       <h3>视频源设置</h3>
-      <input v-model="videoUrl" placeholder="请输入视频流地址 (m3u8, flv, rtmp 等)"
-        style="width: 100%; padding: 8px; margin-bottom: 10px;" />
+      <input
+        v-model="videoUrl"
+        placeholder="请输入视频流地址 (m3u8, flv, rtmp 等)"
+        style="width: 100%; padding: 8px; margin-bottom: 10px"
+      />
       <button @click="loadVideo">加载视频</button>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
-import LivePlayerWrapper from './components/LivePlayerWrapper.vue'
+import { ref, onMounted, onUnmounted, watch } from "vue";
+import LivePlayerWrapper from "./components/LivePlayerWrapper.vue";
 
 // 播放器引用
-const playerRef = ref<InstanceType<typeof LivePlayerWrapper> | null>(null)
+const playerRef = ref<InstanceType<typeof LivePlayerWrapper> | null>(null);
 
-// 视频源配置  
-const videoUrl = ref('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8') // 默认测试流
-const videoTitle = ref('LivePlayer 演示视频')
-
-const customButtons = ref("录制")
+// 视频源配置
+const videoUrl = ref("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"); // 默认测试流
+const videoTitle = ref("LivePlayer 演示视频");
 
 // 播放器状态
-const currentTime = ref(0)
+const currentTime = ref(0);
 
-const volume = ref(1)
-const isMuted = ref(true)
-const isFullscreen = ref(false)
-const snapshotStatus = ref('') // 截图状态提示
+const volume = ref(1);
+const isMuted = ref(true);
+const isFullscreen = ref(false);
+const snapshotStatus = ref(""); // 截图状态提示
 
 // 录制相关状态
-const isRecording = ref(false)
-const recordingStatus = ref('')
-
+const isRecording = ref(false);
+const recordingStatus = ref("");
 
 // 播放器事件处理
 const onPlayerReady = (player: any) => {
-  console.log('播放器就绪:', player)
-}
+  console.log("播放器就绪:", player);
+};
 
 const onPlay = (time: number) => {
-  console.log('播放开始，当前时间:', time)
-  currentTime.value = time
-}
+  console.log("播放开始，当前时间:", time);
+  currentTime.value = time;
+};
 
 const onPause = (time: number) => {
-  console.log('播放暂停，当前时间:', time)
-  currentTime.value = time
-}
+  console.log("播放暂停，当前时间:", time);
+  currentTime.value = time;
+};
 
 const onError = (error: any) => {
-  console.error('播放器错误:', error)
-}
+  console.error("播放器错误:", error);
+};
 
 const onMessage = (message: any) => {
-  console.log('播放器消息:', message)
-}
+  console.log("播放器消息:", message);
+};
 
 const onSnapOutside = (data: string) => {
-  console.log('外部快照数据:', data)
+  console.log("外部快照数据:", data);
   if (data) {
-    snapshotStatus.value = '外部截图成功，正在下载...'
-    const link = document.createElement('a')
-    link.href = data
-    link.download = `snapshot_${Date.now()}.png`
-    link.click()
+    snapshotStatus.value = "外部截图成功，正在下载...";
+    const link = document.createElement("a");
+    link.href = data;
+    link.download = `snapshot_${Date.now()}.png`;
+    link.click();
 
     // 3秒后清除状态
     setTimeout(() => {
-      snapshotStatus.value = ''
-    }, 3000)
+      snapshotStatus.value = "";
+    }, 3000);
   } else {
-    snapshotStatus.value = '外部截图失败：未获取到数据'
+    snapshotStatus.value = "外部截图失败：未获取到数据";
   }
-}
+};
 
 const onSnapInside = (data: string) => {
-  console.log('内部快照数据:', data)
+  console.log("内部快照数据:", data);
   if (data) {
-    snapshotStatus.value = '内部截图成功'
+    snapshotStatus.value = "内部截图成功";
     // 3秒后清除状态
     setTimeout(() => {
-      snapshotStatus.value = ''
-    }, 3000)
+      snapshotStatus.value = "";
+    }, 3000);
   }
-}
+};
 
 // 录制相关事件处理
 const onRecordingStart = () => {
-  console.log('录制开始')
-  recordingStatus.value = '录制已开始'
-  isRecording.value = true
-}
+  console.log("录制开始");
+  recordingStatus.value = "录制已开始";
+  isRecording.value = true;
+};
 
 const onRecordingStop = () => {
-  console.log('录制停止')
-  recordingStatus.value = '录制已停止，文件已保存'
-  isRecording.value = false
+  console.log("录制停止");
+  recordingStatus.value = "录制已停止，文件已保存";
+  isRecording.value = false;
   setTimeout(() => {
-    recordingStatus.value = ''
-  }, 3000)
-}
+    recordingStatus.value = "";
+  }, 3000);
+};
 
 const onRecordingError = (error: string) => {
-  console.error('录制错误:', error)
-  recordingStatus.value = error
+  console.error("录制错误:", error);
+  recordingStatus.value = error;
   setTimeout(() => {
-    recordingStatus.value = ''
-  }, 5000)
-}
+    recordingStatus.value = "";
+  }, 5000);
+};
 
 // 控制方法
 const togglePlay = () => {
-  playerRef.value?.togglePlay()
-}
+  playerRef.value?.togglePlay();
+};
 
 const toggleMute = () => {
-  playerRef.value?.toggleMute()
-  isMuted.value = playerRef.value?.getMuted() || false
-}
+  playerRef.value?.toggleMute();
+  isMuted.value = playerRef.value?.getMuted() || false;
+};
 
 const takeSnapshot = () => {
   try {
     if (!playerRef.value) {
-      snapshotStatus.value = '播放器未初始化'
-      console.warn('播放器未初始化')
-      return
+      snapshotStatus.value = "播放器未初始化";
+      console.warn("播放器未初始化");
+      return;
     }
 
-    snapshotStatus.value = '正在截图...'
-    const snapshotData = playerRef.value.snap()
+    snapshotStatus.value = "正在截图...";
+    const snapshotData = playerRef.value.snap();
     if (snapshotData) {
-      snapshotStatus.value = '截图成功，正在下载...'
-      console.log('截图成功')
+      snapshotStatus.value = "截图成功，正在下载...";
+      console.log("截图成功");
       // 自动下载截图
-      const link = document.createElement('a')
-      link.href = snapshotData
-      link.download = `snapshot_${Date.now()}.png`
-      link.click()
+      const link = document.createElement("a");
+      link.href = snapshotData;
+      link.download = `snapshot_${Date.now()}.png`;
+      link.click();
 
       // 3秒后清除状态
       setTimeout(() => {
-        snapshotStatus.value = ''
-      }, 3000)
+        snapshotStatus.value = "";
+      }, 3000);
     } else {
-      snapshotStatus.value = '截图失败：未获取到数据'
-      console.warn('截图失败：未获取到数据')
+      snapshotStatus.value = "截图失败：未获取到数据";
+      console.warn("截图失败：未获取到数据");
     }
   } catch (error: any) {
-    snapshotStatus.value = '截图失败：' + (error?.message || '未知错误')
-    console.error('截图失败:', error)
+    snapshotStatus.value = "截图失败：" + (error?.message || "未知错误");
+    console.error("截图失败:", error);
   }
-}
+};
 
 const toggleFullscreen = () => {
-  playerRef.value?.toggleFullscreen()
-  isFullscreen.value = playerRef.value?.isFullscreen() || false
-}
+  playerRef.value?.toggleFullscreen();
+  isFullscreen.value = playerRef.value?.isFullscreen() || false;
+};
 
 const setVolume = (vol: number) => {
-  playerRef.value?.setVolume(vol)
-  volume.value = vol
-}
+  playerRef.value?.setVolume(vol);
+  volume.value = vol;
+};
 
 const loadVideo = () => {
   if (videoUrl.value) {
-    console.log('加载新视频:', videoUrl.value)
+    console.log("加载新视频:", videoUrl.value);
   }
-}
-
-
-
-
+};
 
 const toggleRecordingViaPlayer = () => {
-  playerRef.value?.toggleRecording()
+  playerRef.value?.toggleRecording();
   // 延迟更新状态，确保录制状态已经改变
   setTimeout(() => {
-    isRecording.value = playerRef.value?.isRecording() || false
-  }, 100)
-}
-
-
-
-
-
-
-
-
+    isRecording.value = playerRef.value?.isRecording() || false;
+  }, 100);
+};
 
 // 组件卸载时清理
 onUnmounted(() => {
   if (isRecording.value) {
-    playerRef.value?.stopRecording()
+    playerRef.value?.stopRecording();
   }
-})
+});
 
 // 定期更新播放器状态
-onMounted(() => {
-
-})
+onMounted(() => {});
 </script>
 
 <style scoped>
@@ -269,8 +272,6 @@ h1 {
   overflow: hidden;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
-
-
 
 .controls {
   background: #f5f5f5;
