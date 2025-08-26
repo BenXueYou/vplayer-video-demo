@@ -3,6 +3,12 @@
 import { onMounted, ref, watch, onUnmounted, computed } from "vue";
 import LivePlayer from "@liveqing/liveplayer-v3";
 
+/**
+ * LivePlayerWrapper 组件 - 视频播放器包装器
+ * 提供视频播放、录制、播放控制等功能
+ */
+
+// ==================== Props 定义 ====================
 const props = defineProps({
   // 视频相关属性
   videoUrl: { type: String, default: "" }, // 视频流地址
@@ -31,7 +37,6 @@ const props = defineProps({
   showCustomButton: { type: Boolean, default: true }, // 显示自定义按钮
   hideSnapshotButton: { type: Boolean, default: false }, // 隐藏快照按钮
   hideFullscreenButton: { type: Boolean, default: false }, // 隐藏全屏按钮
-
   hideFluent: { type: Boolean, default: false }, // 隐藏流畅按钮
   hideStretch: { type: Boolean, default: true }, // 隐藏拉伸按钮
 
@@ -53,6 +58,7 @@ const props = defineProps({
   digitalZoom: { type: Boolean, default: false }, // 电子放大
 });
 
+// ==================== Emits 定义 ====================
 const emit = defineEmits([
   "message", // m3u8加载失败 { type: '', message: ''}
   "error", // 播放器出错 Error Object
@@ -72,12 +78,36 @@ const emit = defineEmits([
   "recordingError", // 录制错误
 ]);
 
+// ==================== 响应式数据定义 ====================
 const playerRef = ref<InstanceType<typeof LivePlayer> | null>(null);
 
-// 播放开关状态
-const isPlaying = ref(true);
+// 播放控制状态
+const isPlaying = ref(true); // 播放开关状态
 
-// 动态视频URL
+// 录制相关状态
+const isRecording = ref(false); // 是否正在录制
+const mediaRecorder = ref<MediaRecorder | null>(null); // 媒体录制器
+const recordedChunks = ref<Blob[]>([]); // 录制的数据块
+const recordingStartTime = ref(0); // 录制开始时间
+const recordingTimer = ref<number | null>(null); // 录制计时器
+const recordingTime = ref("00:00"); // 录制时长显示
+const MAX_RECORDING_TIME = 5 * 60 * 1000; // 最大录制时间：5分钟
+let currentMimeType = "video/webm"; // 当前录制格式
+
+// 录制保护相关
+const beforeUnloadHandler = ref<((event: BeforeUnloadEvent) => void) | null>(null); // 页面卸载处理器
+const shouldBlockVideoSourceChange = ref(false); // 是否阻止视频源切换
+const currentVideoSource = ref(""); // 当前视频源
+
+// 自定义弹窗相关
+const showConfirmDialog = ref(false); // 是否显示确认弹窗
+const confirmMessage = ref(""); // 确认弹窗消息
+const confirmCallback = ref<((confirmed: boolean) => void) | null>(null); // 确认回调函数
+
+// ==================== 计算属性 ====================
+/**
+ * 动态视频URL - 根据录制状态决定是否阻止视频源切换
+ */
 const dynamicVideoUrl = computed(() => {
   // 如果正在录制且需要阻止视频源切换，返回当前视频源
   if (isRecording.value && shouldBlockVideoSourceChange.value) {
@@ -86,7 +116,9 @@ const dynamicVideoUrl = computed(() => {
   return props.videoUrl;
 });
 
-// 动态按钮配置
+/**
+ * 动态按钮配置 - 根据播放状态动态更新按钮文本
+ */
 const dynamicCustomButtons = computed(() => {
   const switchText = isPlaying.value ? "开关" : "恢复";
   const buttons = `录制:vjs-icon-record,${switchText}:vjs-icon-switch`;
@@ -94,27 +126,12 @@ const dynamicCustomButtons = computed(() => {
   return buttons;
 });
 
-// 录制相关状态
-const isRecording = ref(false);
-const mediaRecorder = ref<MediaRecorder | null>(null);
-const recordedChunks = ref<Blob[]>([]);
-const recordingStartTime = ref(0);
-const recordingTimer = ref<number | null>(null);
-const recordingTime = ref("00:00");
-const MAX_RECORDING_TIME = 5 * 60 * 1000; // 5分钟
-let currentMimeType = "video/webm";
-
-// 录制保护相关
-const beforeUnloadHandler = ref<((event: BeforeUnloadEvent) => void) | null>(null);
-const shouldBlockVideoSourceChange = ref(false);
-const currentVideoSource = ref("");
-
-// 自定义弹窗相关
-const showConfirmDialog = ref(false);
-const confirmMessage = ref("");
-const confirmCallback = ref<((confirmed: boolean) => void) | null>(null);
-
-// 显示确认弹窗
+// ==================== 确认弹窗相关方法 ====================
+/**
+ * 显示确认弹窗
+ * @param message 确认消息
+ * @returns Promise<boolean> 用户确认结果
+ */
 const showConfirm = (message: string): Promise<boolean> => {
   return new Promise((resolve) => {
     confirmMessage.value = message;
@@ -153,21 +170,32 @@ const showConfirm = (message: string): Promise<boolean> => {
   });
 };
 
-// 处理确认弹窗结果
+/**
+ * 处理确认弹窗结果
+ * @param confirmed 用户是否确认
+ */
 const handleConfirmResult = (confirmed: boolean) => {
   if (confirmCallback.value) {
     confirmCallback.value(confirmed);
   }
 };
 
-// 处理点击遮罩层
+/**
+ * 处理点击遮罩层
+ * @param event 点击事件
+ */
 const handleOverlayClick = (event: Event) => {
   if (event.target === event.currentTarget) {
     handleConfirmResult(false);
   }
 };
 
-// 检查录制状态并提示用户
+// ==================== 录制保护相关方法 ====================
+/**
+ * 检查录制状态并提示用户
+ * @param action 即将执行的操作描述
+ * @returns Promise<boolean> 是否允许执行操作
+ */
 const checkRecordingBeforeAction = async (action: string): Promise<boolean> => {
   if (isRecording.value) {
     const confirmed = await showConfirm(`视频录制中，${action}。请确认是否结束录制并保存？`);
@@ -187,7 +215,12 @@ const checkRecordingBeforeAction = async (action: string): Promise<boolean> => {
   return true;
 };
 
-// 检查视频源变化并处理录制保护
+/**
+ * 检查视频源变化并处理录制保护
+ * @param newUrl 新的视频URL
+ * @param oldUrl 旧的视频URL
+ * @returns Promise<boolean> 是否允许切换视频源
+ */
 const handleVideoSourceChange = async (newUrl: string, oldUrl: string | undefined): Promise<boolean> => {
   if (isRecording.value && oldUrl && newUrl !== oldUrl) {
     const confirmed = await showConfirm("视频录制中，检测到视频源即将切换。请确认是否结束录制并保存？");
@@ -210,7 +243,9 @@ const handleVideoSourceChange = async (newUrl: string, oldUrl: string | undefine
   return true;
 };
 
-// 添加录制保护
+/**
+ * 添加录制保护 - 防止页面切换时丢失录制数据
+ */
 const addRecordingProtection = () => {
   // 页面切换保护
   beforeUnloadHandler.value = (event: BeforeUnloadEvent) => {
@@ -225,7 +260,9 @@ const addRecordingProtection = () => {
   window.addEventListener('beforeunload', beforeUnloadHandler.value);
 };
 
-// 移除录制保护
+/**
+ * 移除录制保护
+ */
 const removeRecordingProtection = () => {
   if (beforeUnloadHandler.value) {
     window.removeEventListener('beforeunload', beforeUnloadHandler.value);
@@ -233,7 +270,10 @@ const removeRecordingProtection = () => {
   }
 };
 
-// 录制相关方法
+// ==================== 录制相关方法 ====================
+/**
+ * 开始录制
+ */
 const startRecording = async () => {
   try {
     // 检查播放器状态
@@ -285,12 +325,16 @@ const startRecording = async () => {
   }
 };
 
-// 获取视频流
+/**
+ * 获取视频流 - 支持多种获取方式
+ * @param videoElement 视频元素
+ * @returns Promise<MediaStream | null> 视频流
+ */
 const getVideoStream = async (
   videoElement: HTMLVideoElement
 ): Promise<MediaStream | null> => {
   try {
-    // 优先使用 Canvas 方法
+    // 优先使用 Canvas 方法 - 兼容性最好
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
 
@@ -317,7 +361,7 @@ const getVideoStream = async (
     console.log("Canvas 方法失败，尝试其他方法");
   }
 
-  // 备选方案：直接使用视频元素
+  // 备选方案：直接使用视频元素的captureStream方法
   if ((videoElement as any).captureStream) {
     return (videoElement as any).captureStream();
   }
@@ -333,9 +377,13 @@ const getVideoStream = async (
   }
 };
 
-// 创建录制器
+/**
+ * 创建媒体录制器
+ * @param stream 媒体流
+ * @returns MediaRecorder | null 录制器实例
+ */
 const createMediaRecorder = (stream: MediaStream): MediaRecorder | null => {
-  // 选择支持的格式
+  // 选择支持的格式，按优先级排序
   const formats = [
     "video/mp4",
     "video/webm;codecs=vp9",
@@ -349,25 +397,31 @@ const createMediaRecorder = (stream: MediaStream): MediaRecorder | null => {
   try {
     const options: MediaRecorderOptions = { mimeType: currentMimeType };
     if (currentMimeType.includes("webm")) {
-      options.videoBitsPerSecond = 5000000; // 5Mbps
+      options.videoBitsPerSecond = 5000000; // 5Mbps 视频比特率
     }
 
     return new MediaRecorder(stream, options);
   } catch (error) {
+    console.error("创建录制器失败:", error);
     return null;
   }
 };
 
-// 开始媒体录制
+/**
+ * 开始媒体录制
+ * @param recorder 录制器实例
+ */
 const startMediaRecording = (recorder: MediaRecorder) => {
   recordedChunks.value = [];
 
+  // 设置数据可用事件处理
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) {
       recordedChunks.value.push(event.data);
     }
   };
 
+  // 设置录制停止事件处理
   recorder.onstop = () => {
     saveRecording();
   };
@@ -381,6 +435,9 @@ const startMediaRecording = (recorder: MediaRecorder) => {
   startRecordingTimer();
 };
 
+/**
+ * 停止录制
+ */
 const stopRecording = () => {
   // 停止 Canvas 动画
   if ((window as any).currentAnimationId) {
@@ -406,6 +463,9 @@ const stopRecording = () => {
   }
 };
 
+/**
+ * 保存录制文件
+ */
 const saveRecording = () => {
   if (recordedChunks.value.length === 0) {
     emit("recordingError", "录制失败：没有录制数据");
@@ -416,7 +476,7 @@ const saveRecording = () => {
     const blob = new Blob(recordedChunks.value, { type: currentMimeType });
     const url = URL.createObjectURL(blob);
 
-    // 生成文件名
+    // 生成文件名 - 使用录制开始时间
     const startTime = new Date(recordingStartTime.value);
     const timeStr =
       startTime.getFullYear().toString() +
@@ -428,13 +488,13 @@ const saveRecording = () => {
 
     const fileName = `${props.videoTitle || "video"}_${timeStr}.mp4`;
 
-    // 下载文件
+    // 创建下载链接并触发下载
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
     link.click();
 
-    // 清理
+    // 清理资源
     URL.revokeObjectURL(url);
     recordedChunks.value = [];
   } catch (error: any) {
@@ -445,6 +505,9 @@ const saveRecording = () => {
   }
 };
 
+/**
+ * 开始录制计时器
+ */
 const startRecordingTimer = () => {
   recordingTimer.value = window.setInterval(() => {
     if (isRecording.value) {
@@ -458,6 +521,9 @@ const startRecordingTimer = () => {
   }, 1000);
 };
 
+/**
+ * 停止录制计时器
+ */
 const stopRecordingTimer = () => {
   if (recordingTimer.value) {
     clearInterval(recordingTimer.value);
@@ -466,6 +532,9 @@ const stopRecordingTimer = () => {
   recordingTime.value = "00:00";
 };
 
+/**
+ * 切换录制状态
+ */
 const toggleRecording = () => {
   if (isRecording.value) {
     stopRecording();
@@ -474,22 +543,32 @@ const toggleRecording = () => {
   }
 };
 
-// 处理自定义按钮点击
+// ==================== 播放控制相关方法 ====================
+/**
+ * 处理自定义按钮点击
+ * @param buttonName 按钮名称
+ */
 const handleCustomButtonClick = async (buttonName: string) => {
   console.log('按钮点击:', buttonName, '当前播放状态:', isPlaying.value);
+  
   if (buttonName === "录制") {
     toggleRecording();
   }
+  
   if (buttonName === "开关" || buttonName === "恢复") {
     console.log('执行播放开关切换');
     await togglePlayback();
   }
+  
   emit("customButtons", buttonName);
 };
 
-// 播放开关功能
+/**
+ * 切换播放状态
+ */
 const togglePlayback = async () => {
   console.log('切换播放状态，当前状态:', isPlaying.value);
+  
   if (isPlaying.value) {
     // 停止播放前检查录制状态
     if (!(await checkRecordingBeforeAction("即将关闭视频播放"))) {
@@ -516,19 +595,28 @@ const togglePlayback = async () => {
   console.log('切换后播放状态:', isPlaying.value);
 };
 
-// 处理播放器暂停事件
+/**
+ * 处理播放器暂停事件
+ * @param time 当前播放时间
+ */
 const handlePause = (time: number) => {
   console.log('播放器暂停事件:', time);
   emit('pause', time);
 };
 
-// 处理播放器播放事件
+/**
+ * 处理播放器播放事件
+ * @param time 当前播放时间
+ */
 const handlePlay = (time: number) => {
   console.log('播放器播放事件:', time);
   emit('play', time);
 };
 
-// 强制停止录制（用于紧急情况）
+// ==================== 紧急处理方法 ====================
+/**
+ * 强制停止录制（用于紧急情况）
+ */
 const forceStopRecording = () => {
   console.log('强制停止录制');
   if (isRecording.value) {
@@ -537,7 +625,9 @@ const forceStopRecording = () => {
   }
 };
 
-// 录制错误恢复
+/**
+ * 录制错误恢复
+ */
 const recoverFromRecordingError = () => {
   if (isRecording.value) {
     console.log('尝试从录制错误中恢复...');
@@ -549,7 +639,7 @@ const recoverFromRecordingError = () => {
   }
 };
 
-// 暴露所有播放器方法给父组件
+// ==================== 暴露给父组件的方法 ====================
 defineExpose({
   // 播放控制
   play: () => playerRef.value?.play(),
@@ -607,7 +697,10 @@ defineExpose({
   isPlaying: () => isPlaying.value,
 });
 
-// 监听视频源变化
+// ==================== 监听器 ====================
+/**
+ * 监听视频源变化
+ */
 watch(
   () => props.videoUrl,
   async (newUrl, oldUrl) => {
@@ -623,7 +716,9 @@ watch(
   }
 );
 
-// 监听动态视频URL变化
+/**
+ * 监听动态视频URL变化
+ */
 watch(
   dynamicVideoUrl,
   async (newUrl, oldUrl) => {
@@ -639,7 +734,9 @@ watch(
   }
 );
 
-// 监听音量变化
+/**
+ * 监听音量变化
+ */
 watch(
   () => props.muted,
   (muted) => {
@@ -647,6 +744,10 @@ watch(
   }
 );
 
+// ==================== 生命周期钩子 ====================
+/**
+ * 组件挂载时的初始化
+ */
 onMounted(() => {
   // 初始化当前视频源
   currentVideoSource.value = props.videoUrl;
@@ -666,6 +767,9 @@ onMounted(() => {
   addRecordingProtection();
 });
 
+/**
+ * 组件卸载时的清理
+ */
 onUnmounted(() => {
   // 如果正在录制，停止录制
   if (isRecording.value) {
@@ -686,6 +790,7 @@ onUnmounted(() => {
     :class="{ 'video-hidden': !isPlaying }"
     :style="{ aspectRatio: aspect === 'fullscreen' ? 'unset' : aspect }"
   >
+    <!-- 视频播放器组件 -->
     <LivePlayer
       ref="playerRef"
       :video-url="dynamicVideoUrl"
@@ -719,6 +824,7 @@ onUnmounted(() => {
       :water-mark="props.waterMark"
       :digital-zoom="props.digitalZoom"
       @message="emit('message', $event)"
+  
       @error="emit('error', $event)"
       @ended="emit('ended')"
       @timeupdate="emit('timeupdate', $event)"
