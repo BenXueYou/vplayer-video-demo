@@ -1,10 +1,10 @@
 # LivePlayer 视频播放器组件
 
-一个基于 Vue 3 和 `@liveqing/liveplayer-v3` 的视频播放器组件，支持多种视频格式（m3u8、flv、rtmp 等）的播放和控制。
+一个基于 Vue 3 和 `@liveqing/liveplayer-v3` 的视频播放器组件，支持多种视频格式（m3u8、flv等）的播放和控制。
 
 ## 特性
 
-- 🎥 支持多种视频格式：m3u8、flv、rtmp、mp4 等
+- 🎥 支持多种视频格式：m3u8、flv、mp4 等
 - 🎮 完整的播放控制功能：播放/暂停、音量控制、全屏等
 - 📸 截图功能：支持内部和外部截图
 - 🎥 录制功能：支持视频录制，自动保存文件
@@ -245,6 +245,7 @@ const onPause = (time) => {
 LivePlayerWrapper 组件提供了完整的视频录制功能，支持将正在播放的视频录制为本地文件。
 
 #### 录制特性
+
 - **多格式支持**: 自动选择最佳录制格式（MP4 > WebM VP9 > WebM VP8 > WebM）
 - **高质量录制**: 支持 5Mbps 视频比特率，确保录制质量
 - **智能流获取**: 使用 Canvas 方法获取视频流，兼容性最佳
@@ -252,6 +253,7 @@ LivePlayerWrapper 组件提供了完整的视频录制功能，支持将正在�
 - **录制保护**: 录制过程中阻止视频源切换，防止数据丢失
 
 #### 录制流程
+
 1. 用户点击录制按钮或调用 `startRecording()` 方法
 2. 检查播放器状态和视频播放状态
 3. 获取视频流（优先使用 Canvas 方法）
@@ -262,6 +264,7 @@ LivePlayerWrapper 组件提供了完整的视频录制功能，支持将正在�
 8. 自动保存录制文件并触发下载
 
 #### 录制保护机制
+
 - **页面切换保护**: 录制中切换页面会提示用户保存数据
 - **视频源切换保护**: 录制中切换视频源会提示用户确认
 - **播放状态切换保护**: 录制中切换播放状态会提示用户确认
@@ -272,6 +275,7 @@ LivePlayerWrapper 组件提供了完整的视频录制功能，支持将正在�
 播放开关功能允许用户动态控制视频的显示状态，而不影响播放器的控制功能。
 
 #### 功能特性
+
 - **状态切换**: 支持播放/暂停状态的动态切换
 - **视觉反馈**: 视频隐藏时显示状态提示
 - **控制栏保持**: 视频隐藏时控制栏仍然可用
@@ -279,6 +283,7 @@ LivePlayerWrapper 组件提供了完整的视频录制功能，支持将正在�
 - **按钮状态**: 按钮文本根据当前状态动态更新
 
 #### 工作原理
+
 1. 用户点击开关按钮或调用 `togglePlayback()` 方法
 2. 检查录制状态，如果正在录制则提示用户确认
 3. 切换 `isPlaying` 状态
@@ -397,28 +402,6 @@ const onSnapshot = (base64Data) => {
   console.log('截图数据:', base64Data)
   // 可以下载或显示截图
 }
-</script>
-```
-
-### 直播流配置
-
-```vue
-<template>
-  <LivePlayerWrapper
-    :video-url="rtmpUrl"
-    :live="true"
-    :fluent="true"
-    :timeout="30"
-    :water-mark="'Live Stream'"
-    :hide-snapshot-button="false"
-    :hide-fullscreen-button="false"
-  />
-</template>
-
-<script setup>
-import LivePlayerWrapper from './components/LivePlayerWrapper.vue'
-
-const rtmpUrl = 'rtmp://example.com/live/stream'
 </script>
 ```
 
@@ -625,6 +608,7 @@ const onMessage = (message) => {
 LivePlayerWrapper 组件维护以下内部状态：
 
 ### 录制状态
+
 - `isRecording`: 是否正在录制
 - `recordingTime`: 当前录制时长（格式：MM:SS）
 - `recordedChunks`: 录制的数据块数组
@@ -632,15 +616,18 @@ LivePlayerWrapper 组件维护以下内部状态：
 - `recordingStartTime`: 录制开始时间戳
 
 ### 播放状态
+
 - `isPlaying`: 播放开关状态（true: 播放中, false: 已暂停）
 - `playerRef`: LivePlayer 实例引用
 
 ### 保护状态
+
 - `shouldBlockVideoSourceChange`: 是否阻止视频源切换
 - `currentVideoSource`: 当前视频源地址
 - `beforeUnloadHandler`: 页面卸载处理器
 
 ### 弹窗状态
+
 - `showConfirmDialog`: 是否显示确认弹窗
 - `confirmMessage`: 确认弹窗消息
 - `confirmCallback`: 确认回调函数
@@ -648,19 +635,23 @@ LivePlayerWrapper 组件维护以下内部状态：
 ## 事件处理机制
 
 ### 录制事件
+
 - `recordingStart`: 录制开始时触发
 - `recordingStop`: 录制停止时触发
 - `recordingError`: 录制出错时触发
 
 ### 播放事件
+
 - `play`: 播放开始时触发，传递当前时间
 - `pause`: 暂停时触发，传递当前时间
 - `ready`: 播放器就绪时触发，传递播放器实例
 
 ### 自定义按钮事件
+
 - `customButtons`: 自定义按钮点击时触发，传递按钮名称
 
 ### 保护机制事件
+
 - 页面卸载前检查录制状态
 - 视频源切换前检查录制状态
 - 播放状态切换前检查录制状态
@@ -669,7 +660,6 @@ LivePlayerWrapper 组件维护以下内部状态：
 
 - **HLS (m3u8)**: 支持多清晰度切换
 - **FLV**: 支持直播流和点播
-- **RTMP**: 实时消息传输协议
 - **MP4**: 标准视频格式
 - **WebM**: Web 视频格式
 
@@ -678,17 +668,21 @@ LivePlayerWrapper 组件维护以下内部状态：
 LivePlayerWrapper 组件提供了丰富的样式定制选项：
 
 ### 自定义图标
+
 组件使用 SVG 图标，支持自定义图标：
+
 - `record.svg`: 录制按钮图标
 - `switch.svg`: 开关按钮图标  
 - `camera.svg`: 截图按钮图标
 
 ### 状态指示器样式
+
 - **录制指示器**: 红色背景，白色闪烁圆点，显示录制时长
 - **视频隐藏指示器**: 半透明黑色背景，居中显示状态提示
 - **确认弹窗**: 现代化设计，支持键盘快捷键
 
 ### CSS 类名
+
 - `.live-player-wrapper`: 主容器
 - `.recording-overlay`: 录制状态覆盖层
 - `.recording-indicator`: 录制指示器
@@ -696,6 +690,7 @@ LivePlayerWrapper 组件提供了丰富的样式定制选项：
 - `.confirm-dialog-overlay`: 确认弹窗覆盖层
 
 ### 响应式设计
+
 - 支持多种宽高比设置（16:9, 4:3, fullscreen 等）
 - 自适应容器大小
 - 移动端友好的控制栏布局
@@ -713,7 +708,7 @@ LivePlayerWrapper 组件提供了丰富的样式定制选项：
 2. **CORS 配置**: 确保视频服务器配置了正确的 CORS 头
 3. **格式支持**: 不同浏览器对视频格式的支持可能不同
 4. **性能优化**: 对于高清视频，建议启用流畅模式
-5. **录制功能**: 
+5. **录制功能**:
    - 需要 HTTPS 环境
    - 首次录制时可能需要用户授权
    - 默认最大录制时长为 5 分钟
@@ -764,6 +759,7 @@ MIT License
 ## 更新日志
 
 ### v1.1.0
+
 - 新增录制功能
   - 支持视频录制，自动保存为 MP4/WebM 格式
   - 录制状态显示和计时器
@@ -782,7 +778,8 @@ MIT License
   - 按钮状态动态更新
 
 ### v1.0.0
+
 - 初始版本发布
 - 支持基础播放功能
 - 支持多种视频格式
-- 完整的控制 API 
+- 完整的控制 API
