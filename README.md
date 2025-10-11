@@ -587,7 +587,8 @@ const onCustomButtonClick = (buttonName) => {
 <script setup>
 import LivePlayerWrapper from './components/LivePlayerWrapper.vue'
 
-const videoUrl = 'rtmp://example.com/live/stream'
+// 不推荐使用rtmp协议，建议使用hls协议
+const videoUrl = 'rtmp://example.com/live/stream'  
 
 const onPlayerReady = (player) => {
   console.log('播放器就绪:', player)
