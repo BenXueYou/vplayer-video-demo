@@ -7,10 +7,13 @@
         ref="playerRef"
         :video-url="videoUrl"
         :video-title="videoTitle"
+        controls
+        :live="true"
         @ready="onPlayerReady"
         @play="onPlay"
         @pause="onPause"
         @error="onError"
+        @ended="onEnded "
         @message="onMessage"
         @snapOutside="onSnapOutside"
         @snapInside="onSnapInside"
@@ -83,7 +86,10 @@ import LivePlayerWrapper from "./components/LivePlayerWrapper.vue";
 const playerRef = ref<InstanceType<typeof LivePlayerWrapper> | null>(null);
 
 // 视频源配置
-const videoUrl = ref("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"); // 默认测试流
+// const videoUrl = ref("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"); // 默认测试流
+// const videoUrl = ref("http://117.149.14.2:7935/live/1581F8HGX255D00A0DJQ-99-0-0_1.flv"); // 默认测试流
+// const videoUrl = ref("http://192.168.1.150:8081/live/stream_key.live.flv"); // 默认测试流
+const videoUrl = ref("http://117.149.14.2:8900/cloud-bucket/media/0/2025-12-29/111715/2005478188881408002_%E5%A4%A7%E7%96%86%E6%9C%BA%E5%9C%BA3_20251229112444_01_T.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=admin%2F20251229%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20251229T065045Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=9e4f5680904522d6182effd9cae94284e5f9de8853088fc9aeae33790539294b"); // 默认测试流
 const videoTitle = ref("LivePlayer 演示视频");
 
 // 播放器状态
@@ -93,6 +99,11 @@ const volume = ref(1);
 const isMuted = ref(true);
 const isFullscreen = ref(false);
 const snapshotStatus = ref(""); // 截图状态提示
+
+const onEnded = (time: number) => {
+  console.log("播放结束，当前时间:", time);
+  currentTime.value = time;
+};
 
 // 录制相关状态
 const isRecording = ref(false);
